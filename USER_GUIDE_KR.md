@@ -10,6 +10,20 @@
 
 로컬 실행(Jupyter 셀): `!streamlit run app.py`
 
+## 변경 내역 보고서 (engine/change_report.py)
+
+원본과 수정본을 비교해 Word 보고서를 만든다. 보고서에는 페이지별 변경 내역과 전체 변경 요약이 들어간다.
+
+- PPTX: 슬라이드 하나를 한 페이지로 본다. 슬라이드를 내용 기준으로 맞추어 비교하므로, 중간에 넣거나 뺀 슬라이드는 "추가·삭제"로 나온다. 비교 대상은 제목, 본문, 표, 스피커노트, 도형 추가·삭제·이동·크기 변경, 그림 교체이다.
+- DOCX: Word 파일에는 고정된 페이지가 없으므로 기본은 장 > 절(Heading 1~3) 단위로 묶는다. 두 판의 PDF를 함께 주면 페이지 번호가 붙는다.
+- 표에서 삭제된 단어는 Before 열에 취소선으로, 추가된 단어는 After 열에 굵게 표시한다.
+- 변경 이유는 `--reasons reasons.json`으로 넣는다. 형식은 `{"overall": "전체 설명", "pages": {"12": "12페이지 이유"}}`이다.
+- 화면에서는 "Change report" 탭을 쓴다.
+
+```
+python engine/change_report.py diff OLD.docx NEW.docx --old-pdf OLD.pdf --new-pdf NEW.pdf --out NEW_changes.docx
+```
+
 ## 그림 기하 검사기
 
 ## 구성

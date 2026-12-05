@@ -14,7 +14,7 @@ import streamlit as st
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(ROOT, 'engine')
-VERSION = '0.3.1'
+VERSION = '0.4.0'
 TRACKS = {'L': 'Lecture PPT', 'K': 'Amazon KDP book', 'P': 'Journal paper'}
 
 st.set_page_config(page_title='EdgePublish', layout='wide')
@@ -34,7 +34,7 @@ def save(upload, folder):
     return path
 
 
-tab_check, tab_spec, tab_tools = st.tabs(['Review', 'Specification', 'Review packages'])
+tab_check, tab_change, tab_spec, tab_tools = st.tabs(['Review', 'Change report', 'Specification', 'Review packages'])
 
 with tab_check:
     c1, c2 = st.columns([1, 2])
@@ -87,6 +87,39 @@ with tab_check:
                         st.warning(out[-500:])
             st.info('Every finding is a candidate. A person decides: fix, intended, or false alarm.')
 
+with tab_change:
+    st.caption('Compare the original and the revised file. The Word report lists what changed on every page '
+               'and gives an overall summary. For DOCX, add both PDFs to get page numbers.')
+    c1, c2 = st.columns(2)
+    old = c1.file_uploader('Original (PPTX or DOCX)', type=['pptx', 'docx'], key='cr_old')
+    new = c2.file_uploader('Revised (same type)', type=['pptx', 'docx'], key='cr_new')
+    old_pdf = c1.file_uploader('PDF of the original (optional, DOCX)', type=['pdf'], key='cr_old_pdf')
+    new_pdf = c2.file_uploader('PDF of the revised (optional, DOCX)', type=['pdf'], key='cr_new_pdf')
+    if st.button('Make change report', type='primary', disabled=not (old and new)):
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(f'{t}/old')
+            os.makedirs(f'{t}/new')
+            po, pn = save(old, f'{t}/old'), save(new, f'{t}/new')
+            name = os.path.splitext(new.name)[0] + '_changes.docx'
+            args = ['change_report.py', 'diff', po, pn, '--out', f'{t}/{name}', '--json', f'{t}/c.json']
+            if old_pdf and new_pdf:
+                args += ['--old-pdf', save(old_pdf, f'{t}/old'), '--new-pdf', save(new_pdf, f'{t}/new')]
+            rc, out = run(args)
+            if rc != 0:
+                st.error(out[-1000:])
+            else:
+                res = json.load(open(f'{t}/c.json', encoding='utf-8'))
+                ch = [u for u in res['units'] if u['status'] != 'unchanged']
+                m1, m2 = st.columns(2)
+                m1.metric('Pages or sections changed', len(ch))
+                m2.metric('Changes', sum(len(u['changes']) for u in ch))
+                st.dataframe([{'page': str(u['page'] if u['page'] is not None else '-'), 'section': u['section'],
+                               'changes': len(u['changes']),
+                               'what changed': ', '.join(sorted({c['type'] for c in u['changes']}))} for u in ch],
+                             use_container_width=True, hide_index=True)
+                st.download_button('Download Word report', open(f'{t}/{name}', 'rb').read(), file_name=name,
+                                   mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+
 with tab_spec:
     specs = sorted(f for f in os.listdir(os.path.join(ROOT, 'spec')) if f.endswith('.md'))
     if not specs:
@@ -101,11 +134,13 @@ with tab_tools:
         {'package': 'engine/text_check.py', 'checks': 'US English, internal terms, verification status, claims, numbering, captions, lecture rules'},
         {'package': 'engine/pptx_figure_check.py', 'checks': 'wires, arrowheads, blocks, labels in PPTX figures'},
         {'package': 'engine/audit (edgepublish_audit)', 'checks': 'ledger figures, cover spine and safe zones, PDF colour, strokes, fonts, image chunks'},
+        {'package': 'engine/change_report.py', 'checks': 'page-by-page and overall changes between two versions, as a Word report'},
         {'package': 'tools/figure_review_toolkit.py', 'checks': 'page render, zoom, references, code OCR, page diff, review record'},
     ])
     if st.button('Run all self-tests'):
         for name, args, cwd in [('text_check', ['text_check.py', 'selftest'], ENGINE),
                                 ('pptx_figure_check', ['pptx_figure_check.py', 'selftest'], ENGINE),
+                                ('change_report', ['change_report.py', 'selftest'], ENGINE),
                                 ('edgepublish_audit', ['tests/run_tests.py'], os.path.join(ENGINE, 'audit')),
                                 ('figure_review_toolkit', ['figure_review_toolkit.py', 'selftest'], os.path.join(ROOT, 'tools'))]:
             rc, out = run(args, cwd)
