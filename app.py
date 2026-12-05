@@ -14,7 +14,7 @@ import streamlit as st
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(ROOT, 'engine')
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 TRACKS = {'L': 'Lecture PPT', 'K': 'Amazon KDP book', 'P': 'Journal paper'}
 
 st.set_page_config(page_title='EdgePublish', layout='wide')
@@ -58,7 +58,7 @@ with tab_check:
                 results.append(('Figure geometry', rc, out))
             # print checks (PDF of a KDP book)
             if track == 'K' and pdfp:
-                rc, out = run(['-m', 'edgepublish_audit.cli', '--pdf', pdfp, '--rgb'], cwd=os.path.join(ENGINE, 'audit'))
+                rc, out = run(['run_audit.py', '--pdf', pdfp, '--rgb'], cwd=os.path.join(ENGINE, 'audit'))
                 results.append(('PDF print checks', rc, out))
             st.subheader('Summary')
             cols = st.columns(len(results))

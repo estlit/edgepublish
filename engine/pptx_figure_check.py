@@ -878,6 +878,14 @@ def cmd_crops(a):
             fail(f'input not found: {p}')
     R = json.load(open(a.results, encoding='utf-8'))
     W, H = R['page_size_in']
+    info = subprocess.run(['pdfinfo', a.pdf], capture_output=True, text=True)
+    m = re.search(r'^Pages:\s+(\d+)', info.stdout, re.M)
+    if info.returncode != 0 or not m:
+        fail(f'cannot read PDF: {a.pdf}')
+    npdf, nbook = int(m.group(1)), R.get('pages_in_book')
+    if nbook and npdf != nbook:
+        fail(f'page count mismatch: PDF has {npdf} pages, manuscript has {nbook}. '
+             'Use the PDF exported from the same manuscript.')
     os.makedirs(a.out, exist_ok=True)
     byp = defaultdict(list)
     for i, f in enumerate(R['findings']):
@@ -1058,6 +1066,15 @@ def cmd_selftest(a):
                              '--out', f'{t}/x.json', '--rules', a.rules], capture_output=True).returncode
         ok = rc == 1
         print(f'{"PASS" if ok else "FAIL"}  missing input returns exit code 1')
+        bad += not ok
+        # a PDF with a different page count must fail, not crop the wrong pages
+        from PIL import Image
+        Image.new('RGB', (100, 100), 'white').save(f'{t}/one.pdf')
+        json.dump({'pages_in_book': 3, 'page_size_in': [10, 7.5], 'findings': []}, open(f'{t}/r.json', 'w'))
+        r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__), 'crops', f'{t}/one.pdf', f'{t}/r.json',
+                            '--out', f'{t}/c'], capture_output=True, text=True)
+        ok = r.returncode == 1 and 'page count mismatch' in (r.stdout + r.stderr)
+        print(f'{"PASS" if ok else "FAIL"}  PDF page count mismatch returns exit code 1')
         bad += not ok
     print('SELFTEST', 'PASS' if not bad else f'FAIL ({bad})')
     return 1 if bad else 0
