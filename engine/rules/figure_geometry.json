@@ -1,0 +1,28 @@
+{
+  "_comment": "Thresholds for the PPTX figure geometry checker. Lengths are inches at final print size. Rule IDs follow EdgePublish Master Specification v1.1, chapter 03 DRAWING-SPEC.",
+  "tolerance": {
+    "on_line": 0.012,
+    "attach": 0.03,
+    "attach_label": 0.08,
+    "axis": 0.004
+  },
+  "WIR-01": {"enabled": true},
+  "WIR-02": {"enabled": true},
+  "WIR-05": {"enabled": true, "dot_max_size": 0.12},
+  "WIR-06": {"enabled": true},
+  "WIR-07": {"enabled": true, "min_inside": 0.02},
+  "WIR-08": {"enabled": true, "gap": 0.025, "min_run": 0.12},
+  "WIR-09": {"enabled": true, "min_overlap": 0.02},
+  "WIR-10": {"enabled": true, "min_length": 0.005},
+  "ARR-01": {"enabled": true, "min_shaft": 0.10, "head_ratio": 1.5},
+  "ARR-02": {"enabled": true},
+  "ARR-03": {"enabled": true},
+  "ARR-04": {"enabled": true},
+  "BOX-01": {"enabled": true, "min_gap": 0.03},
+  "LBL-01": {"enabled": true, "min_overlap": 0.01},
+  "LBL-02": {"enabled": true, "margin": 0.012},
+  "LBL-03": {"enabled": true, "min_outside": 0.01},
+  "LBL-07": {"enabled": true},
+  "LBL-08": {"enabled": true},
+  "arrowhead_max_size": 0.14
+}
